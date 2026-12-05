@@ -4,7 +4,7 @@ Un launcher ligero y oscuro para pantallas Android de coche, en
 horizontal. Sin anuncios, sin cuentas, sin root y sin tocar el
 firmware.
 
-**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 21)
+**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 22)
 **Archivo:** `launcher-estereo.apk` (~86 KB, firmado con clave debug)
 **Compatibilidad:** Android 9 o superior (minSdk 28, targetSdk 34),
 pantallas horizontales. Pensado para pantallas de unas 2000×1200, pero
@@ -216,6 +216,23 @@ coincide, el botón avisa "No está instalada: Zlink".
 
 ## Cambios
 
+- **v22:** **actualizador más seguro, revisión de Claude fusionada**.
+  El actualizador ahora exige solo `https`, con tope de descarga de
+  5 MB, y `update.json` debe traer el `sha256` del APK: si el hash
+  descargado no coincide, no se instala nada. La sesión de
+  PackageInstaller queda fijada a este paquete (`setAppPackageName`)
+  y usa `PendingIntent` mutable, y el receiver ya maneja
+  `STATUS_PENDING_USER_ACTION`: abre el diálogo de confirmar
+  "Instalar" en vez de darlo por fallido. Se mantiene el respaldo
+  de la v21 (si PackageInstaller falla, se abre solo el instalador
+  del sistema). El enlace directo al APK ya no vale: el enlace de
+  actualización debe ser el de `update.json`. Además: manifiesto
+  limpio (comentario roto y permisos que sobraban), `ApkProvider`
+  devuelve nombre y tamaño del archivo, el cajón reutiliza
+  etiquetas e iconos al volver, ordena con acentos en español y
+  ya no se cierra por falta de memoria al cargar el fondo, y el
+  clima manda las coordenadas redondeadas a 2 decimales. El
+  Atrás desde el cajón sigue volviendo al cajón (v20), no al inicio.
 - **v21:** **el actualizador ya no se queda mudo si falla**.
   En la v20 la actualización se descargaba bien, pero la
   instalación por PackageInstaller fallaba en el firmware ZS65

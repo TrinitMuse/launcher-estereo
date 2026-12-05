@@ -31,13 +31,16 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.io.File;
+import java.text.Collator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Cajón de apps: lista todas las apps instaladas que se pueden abrir, con buscador.
@@ -52,6 +55,10 @@ public class AllAppsActivity extends Activity {
 
     private final List<AppEntry> all = new ArrayList<AppEntry>();
     private final List<AppEntry> shown = new ArrayList<AppEntry>();
+    // v22: entradas ya cargadas (etiqueta + icono), por "paquete/actividad".
+    // onResume() recarga la lista cada vez que se vuelve al cajón; sin esta
+    // caché se volvían a cargar etiquetas e iconos de todas las apps.
+    private final Map<String, AppEntry> entryCache = new HashMap<String, AppEntry>();
     private AppsAdapter adapter;
     private boolean pickMode = false;
     // v14: ¿qué tan claro quedó el fondo que se muestra en el cajón?
@@ -142,6 +149,9 @@ public class AllAppsActivity extends Activity {
                 // sigue volviendo al inicio. El modo Agregar
                 // (pick) tampoco cambia: addToHome() sigue
                 // cerrando el cajón con finish().
+                // v22: se mantiene este comportamiento v20; la
+                // versión de Claude revertía a NEW_TASK+finish(),
+                // y eso rompería el Atrás-al-cajón.
                 startActivity(i);
             }
             else Toast.makeText(AllAppsActivity.this, "No se pudo abrir", Toast.LENGTH_SHORT).show();
@@ -348,8 +358,15 @@ public class AllAppsActivity extends Activity {
             o.inSampleSize = sample;
             o.inPreferredConfig = Bitmap.Config.ARGB_8888;
             o.inScaled = false;
-            return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
-        } catch (Exception ignored) {
+            try {
+                return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+            } catch (OutOfMemoryError oom) {
+                // v22: OutOfMemoryError no es una Exception; antes cerraba la
+                // app. Se reintenta con la mitad de resolución.
+                o.inSampleSize = sample * 2;
+                return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+            }
+        } catch (Throwable ignored) {
             return null;
         }
     }
@@ -417,21 +434,35 @@ public class AllAppsActivity extends Activity {
             Intent main = new Intent(Intent.ACTION_MAIN, null);
             main.addCategory(Intent.CATEGORY_LAUNCHER);
             List<ResolveInfo> list = pm.queryIntentActivities(main, 0);
+            Map<String, AppEntry> fresh = new HashMap<String, AppEntry>();
             for (ResolveInfo ri : list) {
-                AppEntry e = new AppEntry();
-                e.label = String.valueOf(ri.loadLabel(pm));
-                e.pkg = ri.activityInfo.packageName;
+                String key = ri.activityInfo.packageName + "/" + ri.activityInfo.name;
+                AppEntry e = entryCache.get(key);
+                if (e == null) {
+                    e = new AppEntry();
+                    e.label = String.valueOf(ri.loadLabel(pm));
+                    e.pkg = ri.activityInfo.packageName;
+                }
                 e.ri = ri; // el icono se carga perezosamente en getView, no aquí:
                            // cargar 100+ iconos al abrir el cajón congelaba la UI
+                fresh.put(key, e);
                 all.add(e);
             }
+            // Solo se conservan las apps que siguen instaladas.
+            entryCache.clear();
+            entryCache.putAll(fresh);
+            // v22: Collator en español, para que los acentos ordenen bien.
+            final Collator collator = Collator.getInstance(new Locale("es", "MX"));
+            collator.setStrength(Collator.PRIMARY);
             Collections.sort(all, new Comparator<AppEntry>() {
                 @Override public int compare(AppEntry a, AppEntry b) {
-                    return a.label.compareToIgnoreCase(b.label);
+                    return collator.compare(a.label, b.label);
                 }
             });
             shown.addAll(all);
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            android.util.Log.w("LauncherApps", "No se pudo cargar la lista de apps", e);
+        }
     }
 
     private void filter(String q) {
@@ -457,6 +488,9 @@ public class AllAppsActivity extends Activity {
                 // v10: baldosa en rejilla (igual que el menú principal),
                 // no fila de texto: icono real de 56dp + etiqueta debajo.
                 v = LayoutInflater.from(AllAppsActivity.this).inflate(R.layout.home_app_tile, parent, false);
+                // v22: la sombra del icono se configura una sola vez por vista
+                // (antes se creaba un ViewOutlineProvider nuevo en cada getView).
+                applyDrawerIconShadow((ImageView) v.findViewById(R.id.tileIcon));
             }
             AppEntry e = shown.get(position);
             // v17: pulsación larga en la propia baldosa (además del
@@ -495,8 +529,6 @@ public class AllAppsActivity extends Activity {
                 icon.setImageDrawable(e.icon);
                 icon.setVisibility(View.VISIBLE);
                 letter.setVisibility(View.GONE);
-                // Sombra suave por elevación, sin caja detrás (v7).
-                applyDrawerIconShadow(icon);
             } else {
                 // Al reciclar la vista hay que restaurar el círculo: si no,
                 // una baldosa sin icono heredaba el icono de otra app.

@@ -6,7 +6,6 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Visibilidad de paquetes (Android 11+): sin esto, con targetSdk 34,
          getLaunchIntentForPackage() devuelve null para apps que no declaramos.
          StradaOS no lo necesita porque su targetSdk es 28 (anterior a estas
@@ -24,10 +23,10 @@
          que lo declaran. No permite borrar en silencio: Android
          siempre pide confirmar. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-         hacer un NotificationListenerService y solo si el usuario lo
-         activa en Ajustes > Acceso a notificaciones. El servicio no
-         lee ni guarda notificaciones, solo sesiones de medios. -->
-    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+    <!-- Reproductor (v8): el servicio MediaListener solo funciona si el
+         usuario activa el acceso en Ajustes > Acceso a notificaciones.
+         No lee ni guarda notificaciones, solo sesiones de medios. El permiso
+         BIND_NOTIFICATION_LISTENER_SERVICE va en el <service>, no aquí. -->
 
     <!-- Ver todas las apps lanzables (esto es lo que hace un launcher) -->
     <queries>
@@ -48,6 +47,7 @@
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
+    <!-- v22: allowBackup se mantiene en "true" para no perder ajustes al reinstalar -->
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

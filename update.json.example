@@ -1,6 +1,1 @@
-{
-  "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Si la instalación por PackageInstaller falla, ahora se abre solo el instalador del sistema y se muestra el motivo real del fallo. Además valida el APK descargado antes de instalarlo.",
-  "versionCode": 21,
-  "versionName": "1.0"
-}
+{"apkUrl":"https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk","notes":"Actualizador más seguro (v22): solo https, sha256 verificado, diálogo de confirmar instalación y respaldo al instalador del sistema si PackageInstaller falla.","sha256":"PON_AQUI_EL_SHA256_DEL_APK_QUE_GENERA_build.sh_EN_update.json.new","versionCode":22,"versionName":"1.0"}

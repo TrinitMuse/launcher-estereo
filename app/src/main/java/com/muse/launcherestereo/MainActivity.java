@@ -69,6 +69,11 @@ import java.util.Map;
  * Launcher Estéreo — launcher para pantallas Android de coche (horizontal).
  * Sin root, sin opciones de desarrollador, sin tocar el firmware.
  *
+ * v22: actualización más segura (fusión con Claude) — solo https, tope de tamaño, el
+ * update.json debe traer sha256 y el APK debe ser de este paquete y de
+ * la versión anunciada; PendingIntent mutable para PackageInstaller
+ * (con UpdateInstallReceiver ya abriendo el diálogo de confirmar);
+ * clima con coordenadas redondeadas y errores registrados en logcat.
  * v16: Atrás vuelve al inicio aunque la app ya estuviera abierta:
  * todos los lanzamientos añaden FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
  * (como StradaOS) además de NEW_TASK, para que la app se traiga a su
@@ -2000,7 +2005,7 @@ public class MainActivity extends Activity {
     // mensaje claro en vez de instalar un archivo HTML.
     private int currentVersionCode() {
         try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
         } catch (Exception e) {
             return 0;
         }
@@ -2072,9 +2077,15 @@ public class MainActivity extends Activity {
     // Baja una URL completa a memoria (update.json y el APK son chicos).
     // Sigue redirecciones y rechaza páginas HTML (el aviso de virus de
     // Drive) en vez de tratarlas como archivo.
+    // v22: solo https y con tope de tamaño (MAX_DOWNLOAD_BYTES).
+    private static final int MAX_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+
     private byte[] fetchBytes(String urlStr) throws Exception {
         HttpURLConnection c = null;
         try {
+            if (urlStr == null || !urlStr.startsWith("https://")) {
+                throw new Exception("Solo se permiten enlaces https");
+            }
             URL url = new URL(urlStr);
             c = (HttpURLConnection) url.openConnection();
             c.setConnectTimeout(15000);
@@ -2086,12 +2097,22 @@ public class MainActivity extends Activity {
             if (code < 200 || code >= 300) {
                 throw new Exception("HTTP " + code);
             }
+            // Tras redirecciones, la URL final tiene que seguir siendo https.
+            if (!"https".equals(c.getURL().getProtocol())) {
+                throw new Exception("La descarga salió de https");
+            }
             String type = c.getContentType();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             InputStream in = c.getInputStream();
             byte[] buf = new byte[8192];
             int n;
-            while ((n = in.read(buf)) != -1) out.write(buf, 0, n);
+            while ((n = in.read(buf)) != -1) {
+                out.write(buf, 0, n);
+                if (out.size() > MAX_DOWNLOAD_BYTES) {
+                    in.close();
+                    throw new Exception("Archivo demasiado grande");
+                }
+            }
             in.close();
             byte[] data = out.toByteArray();
             if (data.length == 0) throw new Exception("Archivo vacío");
@@ -2103,6 +2124,15 @@ public class MainActivity extends Activity {
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    // v22: hash SHA-256 en hexadecimal minúscula.
+    private static String sha256Hex(byte[] data) throws Exception {
+        java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+        byte[] h = md.digest(data);
+        StringBuilder sb = new StringBuilder(h.length * 2);
+        for (byte b : h) sb.append(String.format(Locale.ROOT, "%02x", b));
+        return sb.toString();
     }
 
     private boolean looksLikeApk(byte[] data) {
@@ -2135,10 +2165,10 @@ public class MainActivity extends Activity {
                 try {
                     byte[] data = fetchBytes(link);
                     if (looksLikeApk(data)) {
-                        // El usuario pegó el enlace del APK directo en vez
-                        // de update.json: se instala sin comparar versión.
-                        updateToast(getString(R.string.settings_update_downloading));
-                        installApk(saveUpdateApk(data));
+                        // v22: ya no se instala un APK pegado directamente,
+                        // porque no hay forma de verificarlo. El enlace debe
+                        // ser el de update.json (que lleva el sha256).
+                        updateToast("El enlace debe ser el de update.json, no el del APK");
                         return;
                     }
                     String text = new String(data, "UTF-8").trim();
@@ -2168,16 +2198,39 @@ public class MainActivity extends Activity {
                         updateToast(getString(R.string.settings_update_no_apk));
                         return;
                     }
+                    // v22: el update.json debe traer el sha256 del APK.
+                    String expectedHash = json.optString("sha256", "").trim().toLowerCase(Locale.ROOT);
+                    if (!expectedHash.matches("[0-9a-f]{64}")) {
+                        updateToast("update.json no trae un sha256 válido; no se instala");
+                        return;
+                    }
                     updateToast(getString(R.string.settings_update_downloading));
                     byte[] apkData = fetchBytes(apkUrl);
                     if (!looksLikeApk(apkData)) {
                         updateToast(getString(R.string.settings_update_bad_apk));
                         return;
                     }
-                    installApk(saveUpdateApk(apkData), remote);
+                    String actualHash = sha256Hex(apkData);
+                    if (!expectedHash.equals(actualHash)) {
+                        android.util.Log.w("LauncherUpdate", "sha256 no coincide: esperado="
+                                + expectedHash + " real=" + actualHash);
+                        updateToast("El APK descargado no coincide con el sha256; no se instala");
+                        return;
+                    }
+                    File apkFile = saveUpdateApk(apkData);
+                    // v22: el APK debe ser de este mismo paquete y de la versión anunciada.
+                    android.content.pm.PackageInfo info = getPackageManager()
+                            .getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
+                    if (info == null || !getPackageName().equals(info.packageName)
+                            || (int) info.getLongVersionCode() != remote) {
+                        updateToast("El APK no corresponde a esta app o a la versión anunciada");
+                        return;
+                    }
+                    installApk(apkFile);
                 } catch (java.net.UnknownHostException e) {
                     updateToast(getString(R.string.settings_update_no_internet));
                 } catch (Exception e) {
+                    android.util.Log.w("LauncherUpdate", "Fallo al actualizar", e);
                     updateToast(getString(R.string.settings_update_failed,
                             e.getMessage() == null ? "" : e.getMessage()));
                 }
@@ -2192,38 +2245,6 @@ public class MainActivity extends Activity {
     // con el APK servido por ApkProvider. Si el sistema no permite
     // instalar apps desconocidas, se abre esa pantalla de Ajustes.
     private void installApk(File apk) {
-        installApk(apk, -1);
-    }
-
-    // v21: antes de instalar, validar el APK descargado: una
-    // descarga truncada por el hotspot se vería igual que un APK
-    // bueno (empieza por "PK") y la sesión de PackageInstaller
-    // fallaría sin decir por qué, como pasó con la v20. Si el
-    // archivo no se puede leer como APK, no es nuestro paquete o
-    // su versionCode no es el que anunció update.json, no se
-    // instala nada y se avisa que se reintente. Con expected < 0
-    // (enlace directo al APK, sin update.json) solo se comprueba
-    // que sea un APK válido de nuestro paquete.
-    private void installApk(File apk, int expectedVersionCode) {
-        try {
-            android.content.pm.PackageInfo info = null;
-            try {
-                info = getPackageManager().getPackageArchiveInfo(
-                        apk.getAbsolutePath(), 0);
-            } catch (Exception ignored) {}
-            boolean bad = info == null
-                    || info.packageName == null
-                    || !info.packageName.equals(getPackageName())
-                    || (expectedVersionCode > 0
-                            && info.versionCode != expectedVersionCode);
-            if (bad) {
-                updateToast("APK descargado incompleto o corrupto, reintenta");
-                return;
-            }
-        } catch (Exception e) {
-            updateToast("APK descargado incompleto o corrupto, reintenta");
-            return;
-        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 if (!getPackageManager().canRequestPackageInstalls()) {
@@ -2248,6 +2269,8 @@ public class MainActivity extends Activity {
             PackageInstaller.SessionParams params =
                     new PackageInstaller.SessionParams(
                             PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            // v22: la sesión solo puede instalar esta misma app.
+            params.setAppPackageName(getPackageName());
             int sessionId = installer.createSession(params);
             PackageInstaller.Session session = installer.openSession(sessionId);
             try {
@@ -2265,9 +2288,11 @@ public class MainActivity extends Activity {
                 throw e;
             }
             Intent result = new Intent(this, UpdateInstallReceiver.class);
+            // v22: PackageInstaller necesita un PendingIntent MUTABLE para
+            // añadir EXTRA_STATUS y EXTRA_INTENT (el intent es explícito).
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                flags |= PendingIntent.FLAG_IMMUTABLE;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                flags |= PendingIntent.FLAG_MUTABLE;
             }
             PendingIntent pi = PendingIntent.getBroadcast(
                     this, sessionId, result, flags);
@@ -2275,6 +2300,7 @@ public class MainActivity extends Activity {
             session.close();
             updateToast(getString(R.string.settings_update_installing));
         } catch (Exception e) {
+            android.util.Log.w("LauncherUpdate", "PackageInstaller falló, usando respaldo", e);
             // Respaldo: abrir el APK con el instalador del sistema.
             try {
                 installApkViaIntent(apk);
@@ -2700,20 +2726,26 @@ public class MainActivity extends Activity {
                         }
                     }
                     if (loc == null) { showWeatherDash(); return; }
-                    String urlStr = "https://api.open-meteo.com/v1/forecast?latitude=" + loc.getLatitude()
-                            + "&longitude=" + loc.getLongitude()
+                    // v22: coordenadas redondeadas a 2 decimales (~1 km): basta
+                    // para el clima y no se manda la posición exacta.
+                    String urlStr = "https://api.open-meteo.com/v1/forecast?latitude="
+                            + String.format(Locale.US, "%.2f", loc.getLatitude())
+                            + "&longitude=" + String.format(Locale.US, "%.2f", loc.getLongitude())
                             + "&current=temperature_2m,weather_code&timezone=auto";
                     HttpURLConnection c = (HttpURLConnection) new URL(urlStr).openConnection();
                     c.setConnectTimeout(6000);
                     c.setReadTimeout(6000);
                     c.setRequestMethod("GET");
-                    if (c.getResponseCode() != 200) { showWeatherDash(); return; }
+                    if (c.getResponseCode() != 200) { c.disconnect(); showWeatherDash(); return; }
                     InputStream in = c.getInputStream();
-                    StringBuilder sb = new StringBuilder();
+                    // v22: acumular bytes y decodificar al final (decodificar por
+                    // fragmentos podía partir caracteres UTF-8 multibyte).
+                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
                     byte[] buf = new byte[4096]; int n;
-                    while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
+                    while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
                     in.close();
-                    JSONObject cur = new JSONObject(sb.toString()).getJSONObject("current");
+                    c.disconnect();
+                    JSONObject cur = new JSONObject(bos.toString("UTF-8")).getJSONObject("current");
                     final double temp = cur.getDouble("temperature_2m");
                     final int code = cur.getInt("weather_code");
                     final String cond = weatherCodeText(code);
@@ -2722,7 +2754,8 @@ public class MainActivity extends Activity {
                             weatherText.setText(((int) Math.round(temp)) + "° · " + cond);
                         }
                     });
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    android.util.Log.w("LauncherWeather", "Fallo al obtener el clima", e);
                     showWeatherDash();
                 }
             }

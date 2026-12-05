@@ -4,39 +4,46 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
-import android.net.Uri;
+import android.os.Build;
+import android.util.Log;
 import android.widget.Toast;
-
+import android.net.Uri;
 import java.io.File;
 
 /**
- * Actualización en la app (v11).
+ * Actualización en la app (v11, corregido en v20, v22).
  *
- * Recibe el resultado de la instalación por PackageInstaller
- * (sesión confirmada por el usuario en el diálogo del sistema) y
- * avisa con un mensaje. No hace nada más: la instalación en sí la
- * hace el sistema, no el launcher.
+ * Recibe el resultado de la instalación por PackageInstaller.
  *
- * v21: en la v20 la actualización falló en el estéreo ZS65 con
- * "No se pudo instalar la actualización" y sin ningún detalle:
- * la sesión de PackageInstaller fue rechazada por el firmware y
- * EXTRA_STATUS_MESSAGE venía null, así que el motivo real se
- * perdió. Ahora, si falla, el mensaje muestra el código de estado
- * y el detalle si lo hay, y se abre automáticamente el instalador
- * del sistema (ACTION_VIEW con el APK servido por ApkProvider,
- * el mismo camino con el que siempre se instalaron las v1-v19
- * a mano). El respaldo NO es otra sesión de PackageInstaller,
- * así que no se puede entrar en bucle: si el instalador del
- * sistema tampoco se abre, ahí termina el intento.
- * Si el usuario canceló (ABORTED), no se hace nada de esto.
+ * Corrección v20/v22: cuando el sistema necesita que el usuario confirme
+ * "Instalar", manda STATUS_PENDING_USER_ACTION con el diálogo dentro de
+ * EXTRA_INTENT, y la app tiene que abrirlo. Antes ese estado caía en el
+ * "else" y se mostraba "No se pudo instalar" sin abrir nunca el diálogo.
  */
 public class UpdateInstallReceiver extends BroadcastReceiver {
+
+    private static final String TAG = "LauncherUpdate";
 
     @Override
     public void onReceive(Context context, Intent intent) {
         try {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS,
                     PackageInstaller.STATUS_FAILURE);
+
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = getConfirmIntent(intent);
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    context.startActivity(confirm);
+                } else {
+                    Log.w(TAG, "PENDING_USER_ACTION sin EXTRA_INTENT");
+                    Toast.makeText(context,
+                            "No se pudo abrir la confirmación de instalación",
+                            Toast.LENGTH_LONG).show();
+                }
+                return;
+            }
+
             if (status == PackageInstaller.STATUS_SUCCESS) {
                 Toast.makeText(context, "Actualización instalada",
                         Toast.LENGTH_LONG).show();
@@ -45,19 +52,34 @@ public class UpdateInstallReceiver extends BroadcastReceiver {
                         Toast.LENGTH_SHORT).show();
             } else {
                 String detail = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                String msg = "No se pudo instalar la actualización (código " + status
-                        + (detail != null && !detail.trim().isEmpty()
-                                ? ": " + detail : "") + ")";
-                Toast.makeText(context, msg, Toast.LENGTH_LONG).show();
+                Log.w(TAG, "Instalación falló: status=" + status + " detalle=" + detail);
+                Toast.makeText(context,
+                        "No se pudo instalar la actualización (código " + status
+                                + (detail != null && !detail.trim().isEmpty() ? ": " + detail : "")
+                                + ")",
+                        Toast.LENGTH_LONG).show();
+                // v21 (se mantiene en v22): respaldo tras un fallo de la
+                // sesión de PackageInstaller. Abre el APK ya descargado
+                // con el instalador del sistema (ACTION_VIEW con el APK
+                // servido por ApkProvider). NO es otra sesión de
+                // PackageInstaller, así que no hay bucle. No se aplica
+                // en ABORTED (cancelado) ni en PENDING_USER_ACTION.
                 openSystemInstaller(context);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "Error en UpdateInstallReceiver", e);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Intent getConfirmIntent(Intent intent) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            return intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
+        }
+        return intent.getParcelableExtra(Intent.EXTRA_INTENT);
     }
 
     // v21: respaldo tras un fallo de la sesión de PackageInstaller.
-    // Abre el APK ya descargado (getCacheDir()/updates/
-    // launcher-update.apk) con el instalador del sistema, igual que
-    // MainActivity.installApkViaIntent. ACTION_VIEW, no otra sesión.
     private void openSystemInstaller(Context context) {
         try {
             File apk = new File(new File(context.getCacheDir(), "updates"),
