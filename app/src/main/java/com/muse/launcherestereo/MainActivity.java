@@ -69,6 +69,10 @@ import java.util.Map;
  * Launcher Estéreo — launcher para pantallas Android de coche (horizontal).
  * Sin root, sin opciones de desarrollador, sin tocar el firmware.
  *
+ * v24: Ajustes > "Sombra de iconos": 0 = Suave (v7, por defecto),
+ * 1 = Fuerte (halo radio 12 negro sólido, elevación 10dp/6dp),
+ * 2 = Texto oscuro (pastilla oscura redondeada solo detrás del texto
+ * de la etiqueta, sin velo de baldosa).
  * v22: actualización más segura (fusión con Claude) — solo https, tope de tamaño, el
  * update.json debe traer sha256 y el APK debe ser de este paquete y de
  * la versión anunciada; PendingIntent mutable para PackageInstaller
@@ -132,6 +136,8 @@ public class MainActivity extends Activity {
     // del inicio sin invertir (por defecto); 1 = Invertido, colores
     // invertidos (v10). Lo lee AllAppsActivity al abrir el cajón.
     private static final String KEY_DRAWER_MODE = "drawer_mode";
+    // v24: sombra de iconos: 0 = Suave (v7, por defecto), 1 = Fuerte, 2 = Texto oscuro.
+    private static final String KEY_ICON_SHADOW = "icon_shadow";
     private static final String KEY_PLAYER_HINT = "player_hint_shown";
     // v9: posiciones del reloj y del reproductor (modo Mover).
     private static final String KEY_CLOCK_POS = "clock_pos";
@@ -168,6 +174,8 @@ public class MainActivity extends Activity {
     private int uiSize = 1;
     // v14: modo del fondo del cajón: 0 Normal (por defecto), 1 Invertido.
     private int drawerMode = 0;
+    // v24: modo de sombra de iconos: 0 Suave (por defecto), 1 Fuerte, 2 Texto oscuro.
+    private int iconShadowMode = 0;
     private float tileIconDp = 56f;
     private float tileWidthDp = 104f;
     private float tileLabelSp = 13f;
@@ -290,6 +298,7 @@ public class MainActivity extends Activity {
         manualAccent = p.getInt(KEY_ACCENT_MANUAL, -1);
         uiSize = p.getInt(KEY_UI_SIZE, 1);
         drawerMode = p.getInt(KEY_DRAWER_MODE, 0);
+        iconShadowMode = p.getInt(KEY_ICON_SHADOW, 0);
         clockPos = p.getInt(KEY_CLOCK_POS, 0);
         playerPos = p.getInt(KEY_PLAYER_POS, 0);
         updateUrl = p.getString(KEY_UPDATE_URL, "");
@@ -1282,6 +1291,9 @@ public class MainActivity extends Activity {
     // se quita por completo: NINGUNA baldosa ni botón lleva fondo.
     //
     // Solución v7, igual que el reloj: solo sombra, sin caja.
+    // v24: en Ajustes > "Sombra de iconos" se puede elegir Suave (v7,
+    // por defecto), Fuerte (halo más grueso) o Texto oscuro (pastilla
+    // solo detrás del texto); el reloj y el reproductor no cambian.
     // 1) Etiquetas: el mismo halo del reloj (applyClockContrast): texto
     //    blanco con setShadowLayer, radio 8 y negro 90% si la zona inferior
     //    del fondo es clara, radio 5 y negro 80% si es oscura. El halo
@@ -1307,11 +1319,36 @@ public class MainActivity extends Activity {
     private void applyLabelShadow(TextView label, boolean brightBottom) {
         if (label == null) return;
         try {
-            // Mismos parámetros que el reloj (applyClockContrast).
-            float radius = brightBottom ? 8f : 5f;
-            int shadow = brightBottom ? 0xE6000000 : 0xCC000000;
             label.setTextColor(0xFFFFFFFF);
-            label.setShadowLayer(radius, 0f, 2f, shadow);
+            if (iconShadowMode == 2) {
+                // v24 "Texto oscuro": pastilla oscura redondeada SOLO
+                // detrás del texto de la etiqueta, con un poco de
+                // relleno horizontal. No es el velo de v6 (caja grande
+                // detrás de toda la baldosa): el icono queda libre y
+                // solo el texto lleva fondo. Con pastilla no hace falta halo.
+                GradientDrawable pill = new GradientDrawable();
+                pill.setShape(GradientDrawable.RECTANGLE);
+                pill.setColor(0xCC000000);
+                pill.setCornerRadius(dpToPx(10));
+                label.setBackground(pill);
+                label.setPadding(dpToPx(8), dpToPx(1), dpToPx(8), dpToPx(1));
+                label.setShadowLayer(0f, 0f, 0f, 0x00000000);
+                return;
+            }
+            // Suave (0, v7) y Fuerte (1): sin fondo en la etiqueta,
+            // solo halo. Al volver de "Texto oscuro" hay que quitar
+            // la pastilla y el relleno.
+            label.setBackground(null);
+            label.setPadding(0, 0, 0, 0);
+            if (iconShadowMode == 1) {
+                // v24 "Fuerte": halo más grueso y negro sólido.
+                label.setShadowLayer(12f, 0f, 2f, 0xFF000000);
+            } else {
+                // v7 "Suave": mismos parámetros que el reloj.
+                float radius = brightBottom ? 8f : 5f;
+                int shadow = brightBottom ? 0xE6000000 : 0xCC000000;
+                label.setShadowLayer(radius, 0f, 2f, shadow);
+            }
         } catch (Exception ignored) {}
     }
 
@@ -1327,7 +1364,12 @@ public class MainActivity extends Activity {
                 }
             });
             icon.setClipToOutline(false);
-            icon.setElevation(dpToPx(brightBottom ? 6f : 3f));
+            // v24: en "Fuerte" la elevación sube a 10dp/6dp; en "Suave"
+            // y "Texto oscuro" se queda en 6dp/3dp como en v7.
+            float elev = iconShadowMode == 1
+                    ? (brightBottom ? 10f : 6f)
+                    : (brightBottom ? 6f : 3f);
+            icon.setElevation(dpToPx(elev));
         } catch (Exception ignored) {}
     }
 
@@ -1814,6 +1856,45 @@ public class MainActivity extends Activity {
             }
             refreshDrawerModeSelection(drawerBtns);
 
+            // --- Sombra de iconos (v24) ---
+            // Tres opciones: Suave (v7, por defecto), Fuerte (halo más
+            // grueso y sombra del icono más marcada) o Texto oscuro
+            // (pastilla oscura solo detrás del texto de la etiqueta).
+            // Se aplica en el momento a los iconos del inicio y a los
+            // botones de acción; el reloj y el reproductor no cambian.
+            root.addView(settingsSectionLabel(getString(R.string.settings_shadow)));
+            LinearLayout shadowRow = new LinearLayout(this);
+            shadowRow.setOrientation(LinearLayout.HORIZONTAL);
+            root.addView(shadowRow);
+            final String[] shadowLabels = {
+                    getString(R.string.settings_shadow_soft),
+                    getString(R.string.settings_shadow_strong),
+                    getString(R.string.settings_shadow_pill)
+            };
+            final Button[] shadowBtns = new Button[3];
+            for (int i = 0; i < 3; i++) {
+                final int mode = i;
+                Button b = new Button(this);
+                b.setText(shadowLabels[i]);
+                b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                lp.setMargins(dpToPx(4), 0, dpToPx(4), 0);
+                b.setLayoutParams(lp);
+                b.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        iconShadowMode = mode;
+                        getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                                .edit().putInt(KEY_ICON_SHADOW, mode).apply();
+                        applyIconContrast();
+                        refreshIconShadowSelection(shadowBtns);
+                    }
+                });
+                shadowBtns[i] = b;
+                shadowRow.addView(b);
+            }
+            refreshIconShadowSelection(shadowBtns);
+
             // --- Mover y ordenar (v9) ---
             root.addView(settingsSectionLabel(getString(R.string.settings_move)));
             TextView moveHelp = new TextView(this);
@@ -1981,6 +2062,21 @@ public class MainActivity extends Activity {
                 } else {
                     drawerBtns[i].setBackgroundColor(0x33FFFFFF);
                     drawerBtns[i].setTextColor(0xFFFFFFFF);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void refreshIconShadowSelection(Button[] shadowBtns) {
+        try {
+            for (int i = 0; i < shadowBtns.length; i++) {
+                if (shadowBtns[i] == null) continue;
+                if (i == iconShadowMode) {
+                    shadowBtns[i].setBackgroundColor(effectiveAccent());
+                    shadowBtns[i].setTextColor(0xFF000000);
+                } else {
+                    shadowBtns[i].setBackgroundColor(0x33FFFFFF);
+                    shadowBtns[i].setTextColor(0xFFFFFFFF);
                 }
             }
         } catch (Exception ignored) {}

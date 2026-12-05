@@ -4,7 +4,7 @@ Un launcher ligero y oscuro para pantallas Android de coche, en
 horizontal. Sin anuncios, sin cuentas, sin root y sin tocar el
 firmware.
 
-**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 23)
+**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 24)
 **Archivo:** `launcher-estereo.apk` (~86 KB, firmado con clave debug)
 **Compatibilidad:** Android 9 o superior (minSdk 28, targetSdk 34),
 pantallas horizontales. Pensado para pantallas de unas 2000×1200, pero
@@ -81,7 +81,9 @@ se adapta a otras resoluciones horizontales.
   para que se vea nítida. Si la imagen es muy luminosa, los iconos se
   adaptan solos como el reloj: las etiquetas llevan el mismo halo
   negro y cada icono una sombra suave proyectada, sin ninguna caja
-  detrás. Mantén presionado el icono de Fondo para volver a la ola
+  detrás. En Ajustes → **Sombra de iconos** se puede elegir **Suave**
+  (por defecto), **Fuerte** (halo más grueso) o **Texto oscuro**
+  (pastilla oscura solo detrás del texto). Mantén presionado el icono de Fondo para volver a la ola
   original.
 - **Reproductor "Sonando ahora":** cuando suena música en Spotify,
   YouTube Music, Chrome o cualquier app que publique su sesión,
@@ -216,6 +218,13 @@ coincide, el botón avisa "No está instalada: Zlink".
 
 ## Cambios
 
+- **v24:** Ajustes de **Sombra de iconos** con tres opciones:
+  **Suave** (v7, por defecto: halo y sombra suave, sin caja),
+  **Fuerte** (halo radio 12 negro sólido y sombra del icono más
+  marcada) y **Texto oscuro** (pastilla oscura redondeada solo
+  detrás del texto de la etiqueta, sin velo de baldosa). Se aplica
+  en el momento a los iconos del inicio y a los botones de acción;
+  el reloj y el reproductor no cambian.
 - **v23:** **desinstalar y reproductor, revisión de Claude fusionada**.
   `UninstallStatusReceiver` ahora abre el diálogo oficial de
   confirmación (`STATUS_PENDING_USER_ACTION`) al desinstalar, igual

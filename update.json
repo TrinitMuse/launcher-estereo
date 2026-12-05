@@ -1,7 +1,7 @@
 {
   "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Desinstalar con diálogo oficial y reproductor que escucha todas las sesiones (v23).",
-  "sha256": "7a770135b4862988b20c2666b6ce63d7d7c5d369fa03160f3c8bd37831e54e65",
-  "versionCode": 23,
+  "notes": "Sombra de iconos en Ajustes con tres opciones: Suave, Fuerte y Texto oscuro (v24).",
+  "sha256": "470beeeac91f4de8f319f9b1d425ed65e631de60922726d3d5dd5b9e73b214d4",
+  "versionCode": 24,
   "versionName": "1.0"
 }

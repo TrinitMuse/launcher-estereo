@@ -22,6 +22,10 @@
     <string name="settings_drawer">Fondo del cajón de apps</string>
     <string name="settings_drawer_normal">Normal</string>
     <string name="settings_drawer_inverted">Invertido</string>
+    <string name="settings_shadow">Sombra de iconos</string>
+    <string name="settings_shadow_soft">Suave</string>
+    <string name="settings_shadow_strong">Fuerte</string>
+    <string name="settings_shadow_pill">Texto oscuro</string>
     <string name="settings_move">Mover y ordenar</string>
     <string name="settings_move_help">Mueve los iconos, el reloj y el reproductor de sitio.</string>
     <string name="settings_move_open">Mover iconos, reloj y reproductor</string>
