@@ -8,7 +8,9 @@ import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
 import android.service.notification.NotificationListenerService;
+import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -25,26 +27,57 @@ import java.util.List;
  * Por eso el usuario tiene que activar el acceso a notificaciones
  * para "Launcher Estéreo" en Ajustes del sistema: sin ese permiso
  * este servicio nunca arranca y el reproductor no aparece.
- * El servicio no lee ni guarda notificaciones: solo sesiones de medios.
+ * El servicio no lee ni guarda notificaciones (no sobreescribe
+ * onNotificationPosted): solo sesiones de medios.
  *
  * Limitación conocida: la Radio FM del estéreo casi nunca publica
  * una MediaSession (usa su propio camino de audio), así que con la
  * radio el reproductor no muestra emisora ni canción. No se inventa
  * ningún dato: si no hay sesión, no hay reproductor.
+ *
+ * Cambios v23:
+ *  - Se vigilan TODAS las sesiones activas, no solo la elegida. Antes,
+ *    si una app estaba en pausa y otra existente empezaba a sonar, el
+ *    reproductor no se enteraba hasta que cambiara la lista de sesiones.
+ *  - Las sesiones se comparan por token, no por referencia (cada
+ *    getActiveSessions() devuelve objetos nuevos), así que ya no se
+ *    desregistran y registran los callbacks en cada refresco.
+ *  - Al desconectarse se quitan los listeners y callbacks.
+ *  - Los errores se registran en logcat (etiqueta LauncherMedia).
  */
 public class MediaListener extends NotificationListenerService {
 
+    private static final String TAG = "LauncherMedia";
+
     private MediaSessionManager sessionManager;
-    private MediaController activeController;
-    private MediaController.Callback controllerCallback;
+    private boolean sessionsRegistered = false;
+    // Sesiones en las que hay un callback registrado.
+    private final List<MediaController> watched = new ArrayList<MediaController>();
+
+    private final MediaController.Callback controllerCallback = new MediaController.Callback() {
+        @Override public void onMetadataChanged(MediaMetadata metadata) { refresh(); }
+        @Override public void onPlaybackStateChanged(PlaybackState state) { refresh(); }
+        @Override public void onSessionDestroyed() { refresh(); }
+    };
+
+    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
+            new MediaSessionManager.OnActiveSessionsChangedListener() {
+                @Override
+                public void onActiveSessionsChanged(List<MediaController> controllers) {
+                    refresh();
+                }
+            };
 
     @Override
     public void onCreate() {
         super.onCreate();
         try {
             sessionManager = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
-            registerSessions();
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo obtener MediaSessionManager", e);
+        }
+        // El registro se hace en onListenerConnected: antes de eso el
+        // servicio aún no está conectado y el sistema lo rechazaría.
     }
 
     @Override
@@ -57,51 +90,97 @@ public class MediaListener extends NotificationListenerService {
     @Override
     public void onListenerDisconnected() {
         super.onListenerDisconnected();
+        cleanup();
         try {
-            MediaHub.clear();
             // Pedir al sistema que nos vuelva a conectar.
             requestRebind(new ComponentName(this, MediaListener.class));
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            Log.w(TAG, "requestRebind falló", e);
+        }
     }
 
     @Override
     public void onDestroy() {
-        try {
-            if (sessionManager != null) sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
-        } catch (Exception ignored) {}
-        try {
-            if (activeController != null && controllerCallback != null) {
-                activeController.unregisterCallback(controllerCallback);
-            }
-        } catch (Exception ignored) {}
-        MediaHub.clear();
+        cleanup();
         super.onDestroy();
     }
 
-    private void registerSessions() {
+    /** Quita el listener de sesiones y todos los callbacks, y vacía el reproductor. */
+    private void cleanup() {
         try {
-            if (sessionManager == null) return;
+            if (sessionManager != null && sessionsRegistered) {
+                sessionManager.removeOnActiveSessionsChangedListener(sessionsListener);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo quitar el listener de sesiones", e);
+        }
+        sessionsRegistered = false;
+        unwatchAll();
+        MediaHub.clear();
+    }
+
+    private void registerSessions() {
+        if (sessionManager == null || sessionsRegistered) return;
+        try {
             sessionManager.addOnActiveSessionsChangedListener(sessionsListener,
                     new ComponentName(this, MediaListener.class));
-        } catch (Exception ignored) {
+            sessionsRegistered = true;
+        } catch (SecurityException e) {
             // Sin acceso a notificaciones: el sistema rechaza el registro.
+            Log.w(TAG, "Sin acceso a notificaciones: no se pueden leer las sesiones", e);
+        } catch (Exception e) {
+            Log.w(TAG, "No se pudo registrar el listener de sesiones", e);
         }
     }
 
-    private final MediaSessionManager.OnActiveSessionsChangedListener sessionsListener =
-            new MediaSessionManager.OnActiveSessionsChangedListener() {
-                @Override
-                public void onActiveSessionsChanged(List<MediaController> controllers) {
-                    refresh();
-                }
-            };
+    private void unwatchAll() {
+        for (MediaController c : watched) {
+            try { c.unregisterCallback(controllerCallback); } catch (Exception ignored) {}
+        }
+        watched.clear();
+    }
+
+    /** ¿Son las mismas sesiones, en el mismo orden? Se comparan por token. */
+    private static boolean sameSessions(List<MediaController> a, List<MediaController> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Object ta = a.get(i).getSessionToken();
+            Object tb = b.get(i).getSessionToken();
+            if (ta == null || !ta.equals(tb)) return false;
+        }
+        return true;
+    }
+
+    /** Registra el callback en todas las sesiones, solo si el conjunto cambió. */
+    private void watchAll(List<MediaController> controllers) {
+        List<MediaController> clean = new ArrayList<MediaController>();
+        for (MediaController c : controllers) {
+            if (c != null) clean.add(c);
+        }
+        if (sameSessions(watched, clean)) return;
+        unwatchAll();
+        for (MediaController c : clean) {
+            try {
+                c.registerCallback(controllerCallback);
+                watched.add(c);
+            } catch (Exception e) {
+                Log.w(TAG, "No se pudo registrar el callback de una sesión", e);
+            }
+        }
+    }
 
     private void refresh() {
         try {
             if (sessionManager == null) { MediaHub.clear(); return; }
             List<MediaController> controllers = sessionManager.getActiveSessions(
                     new ComponentName(this, MediaListener.class));
-            if (controllers == null || controllers.isEmpty()) { MediaHub.clear(); return; }
+            if (controllers == null || controllers.isEmpty()) {
+                unwatchAll();
+                MediaHub.clear();
+                return;
+            }
+
+            watchAll(controllers);
 
             // Elegir la mejor sesión: primero una que esté sonando;
             // si ninguna suena, la primera con título (la más reciente).
@@ -122,29 +201,15 @@ public class MediaListener extends NotificationListenerService {
             if (best == null) best = firstWithTitle;
             if (best == null) { MediaHub.clear(); return; }
 
-            attachCallback(best);
             publish(best);
-        } catch (Exception ignored) {
+        } catch (SecurityException e) {
+            // El acceso a notificaciones se quitó mientras el servicio vivía.
+            Log.w(TAG, "Sin permiso al leer las sesiones", e);
+            MediaHub.clear();
+        } catch (Exception e) {
+            Log.w(TAG, "Error al refrescar las sesiones", e);
             MediaHub.clear();
         }
-    }
-
-    private void attachCallback(MediaController c) {
-        try {
-            if (activeController == c) return;
-            if (activeController != null && controllerCallback != null) {
-                try { activeController.unregisterCallback(controllerCallback); } catch (Exception ignored) {}
-            }
-            activeController = c;
-            if (controllerCallback == null) {
-                controllerCallback = new MediaController.Callback() {
-                    @Override public void onMetadataChanged(MediaMetadata metadata) { refresh(); }
-                    @Override public void onPlaybackStateChanged(PlaybackState state) { refresh(); }
-                    @Override public void onSessionDestroyed() { refresh(); }
-                };
-            }
-            c.registerCallback(controllerCallback);
-        } catch (Exception ignored) {}
     }
 
     private void publish(MediaController c) {
@@ -174,7 +239,8 @@ public class MediaListener extends NotificationListenerService {
             } catch (Exception ignored) {}
             if (title == null) title = "";
             MediaHub.update(new MediaHub.Track(title, artist, appLabel, pkg, playing), c);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "Error al publicar la pista", e);
             MediaHub.clear();
         }
     }

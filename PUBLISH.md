@@ -52,7 +52,7 @@ siendo abierto, la alternativa es GPL-3.0.
 - `README.md` — documentación pública y neutra.
 - `PUBLISH.md` — esta checklist.
 - `update.json.example` — ejemplo del archivo de actualización, con
-  `versionCode` 22 (la versión actual). Al publicar, se copia a
+  `versionCode` 23 (la versión actual). Al publicar, se copia a
   `update.json` con las URLs reales (ver "Actualizar").
 - `.gitignore` — excluye build, APK, clave, SDK/JDK y notas privadas.
 - `LICENSE` — solo cuando se confirme la licencia (ver arriba).
@@ -79,14 +79,14 @@ siendo abierto, la alternativa es GPL-3.0.
    (o crear el repo en la web y hacer `git push` a mano).
 3. Añadir el archivo `LICENSE` con la licencia confirmada.
 4. Compilar la versión a publicar: `./build.sh` (debe dar
-   `versionCode 22`, `versionName 1.0`).
+   `versionCode 23`, `versionName 1.0`).
 5. Crear la Release v1.0 en GitHub y subir `launcher-estereo.apk`
    como asset. La URL del asset será algo así:
    `https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk`
    (confirmar el tag exacto al crear la Release).
 6. Copiar `update.json.example` a `update.json`, poner la URL real
    del asset en `apkUrl`, el `versionCode` real y el `sha256` del APK
-   (lo genera `build.sh` en `update.json.new`; sin `sha256` la v22
+   (lo genera `build.sh` en `update.json.new`; sin `sha256` la v23
    se niega a actualizar), y subir `update.json` a la raíz del
    repositorio. Su URL pública será:
    `https://raw.githubusercontent.com/TrinitMuse/launcher-estereo/main/update.json`

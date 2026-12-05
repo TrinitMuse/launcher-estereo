@@ -4,7 +4,7 @@ Un launcher ligero y oscuro para pantallas Android de coche, en
 horizontal. Sin anuncios, sin cuentas, sin root y sin tocar el
 firmware.
 
-**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 22)
+**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 23)
 **Archivo:** `launcher-estereo.apk` (~86 KB, firmado con clave debug)
 **Compatibilidad:** Android 9 o superior (minSdk 28, targetSdk 34),
 pantallas horizontales. Pensado para pantallas de unas 2000×1200, pero
@@ -216,6 +216,19 @@ coincide, el botón avisa "No está instalada: Zlink".
 
 ## Cambios
 
+- **v23:** **desinstalar y reproductor, revisión de Claude fusionada**.
+  `UninstallStatusReceiver` ahora abre el diálogo oficial de
+  confirmación (`STATUS_PENDING_USER_ACTION`) al desinstalar, igual
+  que el actualizador desde la v22; `ACTION_DELETE` queda solo como
+  respaldo para fallos reales, y los fallos se registran en logcat
+  (`LauncherUninstall`). `MediaListener` ahora vigila TODAS las
+  sesiones de medios activas (comparadas por token, no por
+  referencia): si una app en pausa deja de sonar y otra ya abierta
+  empieza a sonar, el reproductor del inicio cambia solo a la que
+  suena. Los callbacks se registran solo al conectarse el servicio
+  y se quitan al desconectarse o destruirse, y los errores se
+  registran en logcat (`LauncherMedia`). `MediaHub` ya estaba
+  sincronizado, así que no necesitó cambios.
 - **v22:** **actualizador más seguro, revisión de Claude fusionada**.
   El actualizador ahora exige solo `https`, con tope de descarga de
   5 MB, y `update.json` debe traer el `sha256` del APK: si el hash

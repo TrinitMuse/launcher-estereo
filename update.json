@@ -1,7 +1,7 @@
 {
   "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Actualizador más seguro (v22): solo https, sha256 verificado, diálogo de confirmar instalación y respaldo al instalador del sistema si PackageInstaller falla. Cajón más rápido y ordenado en español.",
-  "sha256": "0f1a10bf638e7b87245000dd8f4e7d7370faa1ef8e6bddabcb8708cbc5aa1eea",
-  "versionCode": 22,
+  "notes": "Desinstalar con diálogo oficial y reproductor que escucha todas las sesiones (v23).",
+  "sha256": "7a770135b4862988b20c2666b6ce63d7d7c5d369fa03160f3c8bd37831e54e65",
+  "versionCode": 23,
   "versionName": "1.0"
 }
