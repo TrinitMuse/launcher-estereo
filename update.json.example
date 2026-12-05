@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Desinstalar por fin funciona para apps de usuario como Pixels: ahora se usa la API oficial PackageInstaller.uninstall(), con ACTION_DELETE y los ajustes de la app como respaldos si el sistema rechaza el borrado.",
-  "versionCode": 19,
+  "notes": "Atrás desde una app abierta en Todas las apps vuelve al cajón (el menú), no al inicio. El cajón ya no se cierra al abrir una app. Desde el inicio, Atrás sigue volviendo al inicio.",
+  "versionCode": 20,
   "versionName": "1.0"
 }

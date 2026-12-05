@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Tocar una app en Todas las apps vuelve a abrirla (en v18 el toque no abría nada). Desinstalar sigue funcionando con la API oficial PackageInstaller.uninstall().",
-  "versionCode": 19,
+  "notes": "Atrás desde una app abierta en Todas las apps vuelve al cajón (el menú), no al inicio. El cajón ya no se cierra al abrir una app. Desde el inicio, Atrás sigue volviendo al inicio.",
+  "versionCode": 20,
   "versionName": "1.0"
 }

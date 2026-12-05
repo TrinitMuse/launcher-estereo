@@ -125,21 +125,24 @@ public class AllAppsActivity extends Activity {
         try {
             Intent i = getPackageManager().getLaunchIntentForPackage(e.pkg);
             if (i != null) {
-                // v15: tarea nueva (como un launcher normal) y
-                // el cajón se cierra (finish): Atrás desde la
-                // app que se abre vuelve al inicio del launcher,
-                // no al cajón. El cajón ya hacía finish() desde
-                // v10, pero sin el flag explícito algunas apps
-                // se abrían en la misma tarea y Atrás volvía al
-                // cajón en vez de al inicio.
-                // v16: RESET_TASK_IF_NEEDED (como StradaOS):
-                // si la app ya estaba abierta, se trae a su
-                // pantalla inicial en vez de recorrer sus
-                // pantallas viejas con Atrás.
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                // v20: REVERSIÓN de v15/v16 SOLO para el cajón.
+                // En v15/v16 el cajón se cerraba (finish) y la app
+                // se abría en tarea nueva con NEW_TASK |
+                // RESET_TASK_IF_NEEDED, así que Atrás desde la app
+                // volvía al inicio del launcher. Trinity lo reportó
+                // en v19: abre una app desde Todas las apps, pulsa
+                // Atrás y quiere volver al cajón (el menú), no al
+                // inicio. Por eso aquí ya NO se pone ningún flag
+                // ni se hace finish(): la app se abre en la MISMA
+                // tarea, encima del cajón, que queda vivo debajo;
+                // Atrás la saca de la pila y vuelve al cajón de
+                // forma natural. El inicio NO cambia: sus iconos
+                // siguen con NEW_TASK | RESET_TASK_IF_NEEDED, así
+                // que Atrás desde una app abierta desde el inicio
+                // sigue volviendo al inicio. El modo Agregar
+                // (pick) tampoco cambia: addToHome() sigue
+                // cerrando el cajón con finish().
                 startActivity(i);
-                finish();
             }
             else Toast.makeText(AllAppsActivity.this, "No se pudo abrir", Toast.LENGTH_SHORT).show();
         } catch (Exception ex) {

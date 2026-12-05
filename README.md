@@ -4,7 +4,7 @@ Un launcher ligero y oscuro para pantallas Android de coche, en
 horizontal. Sin anuncios, sin cuentas, sin root y sin tocar el
 firmware.
 
-**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 19)
+**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 20)
 **Archivo:** `launcher-estereo.apk` (~86 KB, firmado con clave debug)
 **Compatibilidad:** Android 9 o superior (minSdk 28, targetSdk 34),
 pantallas horizontales. Pensado para pantallas de unas 2000×1200, pero
@@ -179,7 +179,7 @@ instala sin comparar versión.
 2. Crea o actualiza un archivo `update.json` con este formato:
    ```json
    {
-     "versionCode": 19,
+     "versionCode": 20,
      "versionName": "1.0",
      "apkUrl": "https://ENLACE-DIRECTO-DEL-APK",
      "notes": "Descripción corta de la versión"
@@ -216,6 +216,19 @@ coincide, el botón avisa "No está instalada: Zlink".
 
 ## Cambios
 
+- **v20:** **Atrás desde una app abierta en el cajón vuelve al
+  cajón (el menú), no al inicio**. En v15/v16 el cajón se cerraba
+  (`finish`) y la app se abría en tarea nueva con
+  `NEW_TASK | RESET_TASK_IF_NEEDED`, así que Atrás volvía al
+  inicio. Ahora el cajón ya no se cierra ni se ponen esos flags
+  al abrir desde Todas las apps: la app se abre en la misma
+  tarea, encima del cajón, y Atrás vuelve al cajón de forma
+  natural. El inicio no cambia: las apps abiertas desde sus
+  iconos siguen con `NEW_TASK | RESET_TASK_IF_NEEDED`, así que
+  Atrás desde esas sigue volviendo al inicio. El modo Agregar
+  tampoco cambia: tocar una app en modo Agregar la añade al
+  inicio y cierra el cajón. Tocar una app en el cajón (v19) y
+  desinstalar con pulsación larga (v18) siguen igual.
 - **v19:** **tocar una app en el cajón vuelve a abrirla**. La
   pulsación larga de v17 (puesta en cada baldosa para que la
   desinstalación llegara seguro) rompió el toque: la baldosa se
