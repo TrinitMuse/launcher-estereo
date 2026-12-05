@@ -10,7 +10,7 @@ todavía: en esta máquina no hay ninguna sesión de GitHub
   Los nombres de usuario de GitHub no admiten espacios, así que la
   cuenta es `TrinitMuse` y el nombre que se ve es "Trinit Muse".
 - **Repositorio:** `launcher-estereo`
-- **URL prevista:** `https://github.com/TrinitMuse/launcher-estereo`
+- **URL:** `https://github.com/TrinitMuse/launcher-estereo` (publicado, rama `main`)
 
 ## Qué hace falta de una persona (bloqueo actual)
 
