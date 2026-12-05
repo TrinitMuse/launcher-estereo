@@ -2174,7 +2174,7 @@ public class MainActivity extends Activity {
                         updateToast(getString(R.string.settings_update_bad_apk));
                         return;
                     }
-                    installApk(saveUpdateApk(apkData));
+                    installApk(saveUpdateApk(apkData), remote);
                 } catch (java.net.UnknownHostException e) {
                     updateToast(getString(R.string.settings_update_no_internet));
                 } catch (Exception e) {
@@ -2192,6 +2192,38 @@ public class MainActivity extends Activity {
     // con el APK servido por ApkProvider. Si el sistema no permite
     // instalar apps desconocidas, se abre esa pantalla de Ajustes.
     private void installApk(File apk) {
+        installApk(apk, -1);
+    }
+
+    // v21: antes de instalar, validar el APK descargado: una
+    // descarga truncada por el hotspot se vería igual que un APK
+    // bueno (empieza por "PK") y la sesión de PackageInstaller
+    // fallaría sin decir por qué, como pasó con la v20. Si el
+    // archivo no se puede leer como APK, no es nuestro paquete o
+    // su versionCode no es el que anunció update.json, no se
+    // instala nada y se avisa que se reintente. Con expected < 0
+    // (enlace directo al APK, sin update.json) solo se comprueba
+    // que sea un APK válido de nuestro paquete.
+    private void installApk(File apk, int expectedVersionCode) {
+        try {
+            android.content.pm.PackageInfo info = null;
+            try {
+                info = getPackageManager().getPackageArchiveInfo(
+                        apk.getAbsolutePath(), 0);
+            } catch (Exception ignored) {}
+            boolean bad = info == null
+                    || info.packageName == null
+                    || !info.packageName.equals(getPackageName())
+                    || (expectedVersionCode > 0
+                            && info.versionCode != expectedVersionCode);
+            if (bad) {
+                updateToast("APK descargado incompleto o corrupto, reintenta");
+                return;
+            }
+        } catch (Exception e) {
+            updateToast("APK descargado incompleto o corrupto, reintenta");
+            return;
+        }
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 if (!getPackageManager().canRequestPackageInstalls()) {

@@ -4,7 +4,7 @@ Un launcher ligero y oscuro para pantallas Android de coche, en
 horizontal. Sin anuncios, sin cuentas, sin root y sin tocar el
 firmware.
 
-**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 20)
+**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 21)
 **Archivo:** `launcher-estereo.apk` (~86 KB, firmado con clave debug)
 **Compatibilidad:** Android 9 o superior (minSdk 28, targetSdk 34),
 pantallas horizontales. Pensado para pantallas de unas 2000×1200, pero
@@ -179,7 +179,7 @@ instala sin comparar versión.
 2. Crea o actualiza un archivo `update.json` con este formato:
    ```json
    {
-     "versionCode": 20,
+     "versionCode": 21,
      "versionName": "1.0",
      "apkUrl": "https://ENLACE-DIRECTO-DEL-APK",
      "notes": "Descripción corta de la versión"
@@ -216,6 +216,18 @@ coincide, el botón avisa "No está instalada: Zlink".
 
 ## Cambios
 
+- **v21:** **el actualizador ya no se queda mudo si falla**.
+  En la v20 la actualización se descargaba bien, pero la
+  instalación por PackageInstaller fallaba en el firmware ZS65
+  y solo decía "No se pudo instalar la actualización", sin el
+  motivo (el detalle venía vacío). Ahora, si esa ruta falla,
+  el mensaje muestra el código de estado y el detalle si lo
+  hay, y **se abre solo el instalador del sistema** con el APK
+  ya descargado (el mismo camino con el que siempre se
+  instalaron las versiones a mano). Además, antes de instalar
+  se valida el APK descargado (paquete y versionCode): si está
+  incompleto o corrupto, avisa y no instala nada. El cambio
+  de la v20 (Atrás desde el cajón vuelve al cajón) sigue igual.
 - **v20:** **Atrás desde una app abierta en el cajón vuelve al
   cajón (el menú), no al inicio**. En v15/v16 el cajón se cerraba
   (`finish`) y la app se abría en tarea nueva con

@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Atrás desde una app abierta en Todas las apps vuelve al cajón (el menú), no al inicio. El cajón ya no se cierra al abrir una app. Desde el inicio, Atrás sigue volviendo al inicio.",
-  "versionCode": 20,
+  "notes": "Si la instalación por PackageInstaller falla, ahora se abre solo el instalador del sistema y se muestra el motivo real del fallo. Además valida el APK descargado antes de instalarlo.",
+  "versionCode": 21,
   "versionName": "1.0"
 }
