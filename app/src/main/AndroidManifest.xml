@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.muse.launcherestereo">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Visibilidad de paquetes (Android 11+): sin esto, con targetSdk 34,
+         getLaunchIntentForPackage() devuelve null para apps que no declaramos.
+         StradaOS no lo necesita porque su targetSdk es 28 (anterior a estas
+         reglas). Con <queries> + QUERY_ALL_PACKAGES el launcher ve todas las
+         apps instaladas aunque NO sea todavía el launcher por defecto. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Actualización en la app (v11): instalar la versión nueva que baja
+         del enlace configurado. Android siempre pide confirmar "Instalar" una
+         vez; este permiso solo permite que el sistema muestre ese diálogo
+         para apps que no vienen de Play Store. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Desinstalar apps (v17): StradaOS lo declara y el nuestro no lo
+         tenía. ACTION_DELETE no lo exige, pero algunos instaladores del
+         sistema / firmwares solo aceptan peticiones de borrado de apps
+         que lo declaran. No permite borrar en silencio: Android
+         siempre pide confirmar. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+         hacer un NotificationListenerService y solo si el usuario lo
+         activa en Ajustes > Acceso a notificaciones. El servicio no
+         lee ni guarda notificaciones, solo sesiones de medios. -->
+    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+
+    <!-- Ver todas las apps lanzables (esto es lo que hace un launcher) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="com.zjinnova.zlink" />
+        <package android:name="com.zjinnova.zlink5" />
+        <package android:name="com.syu.carlink" />
+        <package android:name="com.tlink.carplay" />
+        <package android:name="com.carlinkit.autokit" />
+        <package android:name="com.suding.speedplay" />
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="com.android.chrome" />
+        <package android:name="com.google.android.apps.youtube.music" />
+    </queries>
+
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Launcher Estéreo"
+        android:theme="@style/LauncherTheme">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:label="Launcher Estéreo"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:stateNotNeeded="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".AllAppsActivity"
+            android:exported="false"
+            android:label="Todas las apps"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+
+        <!-- Reproductor (v8): servicio del sistema que escucha las
+             sesiones de medios activas (Spotify, YouTube Music, Chrome...).
+             Android solo lo arranca cuando el usuario activa el acceso a
+             notificaciones para esta app; sin ese permiso no hace nada. -->
+        <service
+            android:name=".MediaListener"
+            android:label="Reproductor del launcher"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Actualización en la app (v11): sirve el APK descargado
+             al instalador del sistema (ruta de respaldo si la
+             instalación por PackageInstaller falla). Solo sirve archivos
+             de la carpeta de actualizaciones del propio launcher. -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.muse.launcherestereo.apkprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- Actualización en la app (v11): recibe el resultado de la
+             instalación por PackageInstaller y avisa con un mensaje. -->
+        <receiver
+            android:name=".UpdateInstallReceiver"
+            android:exported="false" />
+
+        <!-- Desinstalar apps (v18): recibe el resultado de
+             PackageInstaller.uninstall() y, si falla, intenta
+             ACTION_DELETE y luego los ajustes de la app. -->
+        <receiver
+            android:name=".UninstallStatusReceiver"
+            android:exported="false" />
+
+    </application>
+</manifest>

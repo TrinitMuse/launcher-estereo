@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v14: cajón de apps transparente, en rejilla, como el del celular.
+     Antes era una lista de texto sobre fondo negro sólido (@color/black).
+     Ahora el fondo es el mismo wallpaper del inicio (bg.jpg o la ola),
+     sin invertir los colores (modo Normal, por defecto). En Ajustes se
+     puede elegir el modo Invertido, que invierte los colores del fondo
+     con una ColorMatrix en AllAppsActivity. En ambos modos hay un velo
+     oscuro adaptativo encima, para que el wallpaper se siga viendo a
+     través pero las apps se lean bien.
+     La pantalla es 2000x1200 a 320 DPI = 1000x600dp, por eso la rejilla
+     es de 8 columnas (en un celular son 4, aquí caben 8). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- Wallpaper del launcher: el mismo que el inicio (v14). En modo
+         Invertido, AllAppsActivity le aplica la inversión en código. -->
+    <ImageView
+        android:id="@+id/drawerBg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/wave"
+        android:contentDescription="" />
+
+    <!-- Velo oscuro adaptativo (v14): su opacidad se fija en código
+         según lo claro que quede el fondo que se muestra (normal o
+         invertido). Sin este velo, un fondo muy claro se comería las
+         etiquetas blancas. -->
+    <View
+        android:id="@+id/drawerDim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#4D000000" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="32dp"
+        android:paddingRight="32dp"
+        android:paddingTop="20dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/titleText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/all_apps"
+            android:textSize="32sp"
+            android:textColor="@color/white"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="5" />
+
+        <EditText
+            android:id="@+id/searchBox"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:hint="@string/search_apps"
+            android:textSize="20sp"
+            android:textColor="@color/white"
+            android:textColorHint="@color/text_muted"
+            android:background="@drawable/row_rounded"
+            android:paddingLeft="20dp"
+            android:paddingRight="20dp"
+            android:inputType="text" />
+
+        <!-- Rejilla de apps (v10): antes ListView con filas de texto.
+             GridView recicla las baldosas como la lista, así que abrir
+             el cajón con 214 apps no congela la UI. -->
+        <GridView
+            android:id="@+id/appGridView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:numColumns="8"
+            android:columnWidth="104dp"
+            android:stretchMode="columnWidth"
+            android:horizontalSpacing="8dp"
+            android:verticalSpacing="14dp"
+            android:scrollbars="none" />
+
+        <Button
+            android:id="@+id/btnClose"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_marginTop="10dp"
+            android:text="Cerrar"
+            android:textSize="20sp"
+            android:textColor="@color/white"
+            android:background="@drawable/btn_rounded"
+            android:paddingLeft="36dp"
+            android:paddingRight="36dp" />
+    </LinearLayout>
+</FrameLayout>

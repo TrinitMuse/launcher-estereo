@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v4: baldosa de app del menú principal: icono real de la app (56dp)
+     con su etiqueta pequeña debajo. Si la app no tiene icono, se muestra
+     la letra en un círculo con el color de acento. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="104dp"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
+
+    <FrameLayout
+        android:layout_width="56dp"
+        android:layout_height="56dp">
+
+        <ImageView
+            android:id="@+id/tileIcon"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:contentDescription="" />
+
+        <TextView
+            android:id="@+id/tileLetter"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:gravity="center"
+            android:text="Z"
+            android:textSize="24sp"
+            android:textColor="@color/white"
+            android:background="@drawable/circle_accent"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/tileLabel"
+        android:layout_width="100dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="Zlink"
+        android:textSize="13sp"
+        android:textColor="@color/white"
+        android:shadowColor="#CC000000"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="5" />
+</LinearLayout>

@@ -1,0 +1,31 @@
+# Build y artefactos locales (se regeneran con ./build.sh)
+build/
+*.apk
+*.idsig
+*.aab
+
+# Clave de firma debug local: NO publicar. Cada publicación debe
+# usar su propia clave y guardarla fuera del repositorio.
+debug.keystore
+*.keystore
+*.jks
+
+# SDK y JDK locales (424 MB + 319 MB): NO publicar. Quien clone el
+# repo instala su propio Android SDK y JDK 17, o adapta build.sh.
+sdk/
+tools/
+
+# Notas privadas del equipo original: NO publicar.
+README-PRIVADO.md
+
+# Archivos de actualización reales con URLs ya publicadas, si se
+# generan localmente (el ejemplo sí se publica: update.json.example).
+update.json
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+*.iml
+local.properties
