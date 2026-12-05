@@ -22,7 +22,7 @@ echo "== aapt2 link =="
   "$OUT/compiled.zip" \
   --auto-add-overlay \
   --min-sdk-version 28 --target-sdk-version 34 \
-  --version-code 18 --version-name 1.0
+  --version-code 19 --version-name 1.0
 
 echo "== javac =="
 find "$APP/java" "$OUT/gen" -name "*.java" > "$OUT/sources.txt"

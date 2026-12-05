@@ -24,7 +24,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.GridView;
@@ -82,38 +81,17 @@ public class AllAppsActivity extends Activity {
         adapter = new AppsAdapter();
         GridView grid = findViewById(R.id.appGridView);
         grid.setAdapter(adapter);
-        grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                AppEntry e = shown.get(position);
-                if (pickMode) {
-                    addToHome(e);
-                    return;
-                }
-                try {
-                    Intent i = getPackageManager().getLaunchIntentForPackage(e.pkg);
-                    if (i != null) {
-                        // v15: tarea nueva (como un launcher normal) y
-                        // el cajón se cierra (finish): Atrás desde la
-                        // app que se abre vuelve al inicio del launcher,
-                        // no al cajón. El cajón ya hacía finish() desde
-                        // v10, pero sin el flag explícito algunas apps
-                        // se abrían en la misma tarea y Atrás volvía al
-                        // cajón en vez de al inicio.
-                        // v16: RESET_TASK_IF_NEEDED (como StradaOS):
-                        // si la app ya estaba abierta, se trae a su
-                        // pantalla inicial en vez de recorrer sus
-                        // pantallas viejas con Atrás.
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-                        startActivity(i);
-                        finish();
-                    }
-                    else Toast.makeText(AllAppsActivity.this, "No se pudo abrir", Toast.LENGTH_SHORT).show();
-                } catch (Exception ex) {
-                    Toast.makeText(AllAppsActivity.this, "No se pudo abrir", Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
+        // v19: NO usar grid.setOnItemClickListener. En v17 la pulsación
+        // larga se puso en cada baldosa en getView() (así llega seguro
+        // en equipos donde la pulsación larga del GridView no llega),
+        // y eso rompió el toque: una baldosa con su propio
+        // OnLongClickListener se vuelve long-clickable y consume el
+        // toque, así que el GridView nunca ve el tap y onItemClick
+        // jamás se dispara — tocar una app no abría nada, aunque el
+        // código de lanzar estaba bien. Por eso el toque ahora va en
+        // la propia baldosa en getView() (launchOrPick), igual que las
+        // baldosas del inicio en MainActivity, que sí funcionan: su
+        // propio OnClickListener + OnLongClickListener en la baldosa.
         // v17: pulsación larga sobre una app del cajón: ofrece
         // desinstalarla. También en modo agregar (pick): la pulsación
         // larga desinstala, el toque normal agrega al inicio.
@@ -131,6 +109,42 @@ public class AllAppsActivity extends Activity {
         findViewById(R.id.btnClose).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finish(); }
         });
+    }
+
+    // v19: abrir una app desde el cajón. Lo llamaba antes el
+    // onItemClick del GridView; ahora lo llama el OnClickListener de
+    // la propia baldosa en getView() (ver comentario en onCreate).
+    // En modo agregar (pick) el toque agrega al inicio; en modo
+    // normal abre la app.
+    private void launchOrPick(AppEntry e) {
+        if (e == null) return;
+        if (pickMode) {
+            addToHome(e);
+            return;
+        }
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage(e.pkg);
+            if (i != null) {
+                // v15: tarea nueva (como un launcher normal) y
+                // el cajón se cierra (finish): Atrás desde la
+                // app que se abre vuelve al inicio del launcher,
+                // no al cajón. El cajón ya hacía finish() desde
+                // v10, pero sin el flag explícito algunas apps
+                // se abrían en la misma tarea y Atrás volvía al
+                // cajón en vez de al inicio.
+                // v16: RESET_TASK_IF_NEEDED (como StradaOS):
+                // si la app ya estaba abierta, se trae a su
+                // pantalla inicial en vez de recorrer sus
+                // pantallas viejas con Atrás.
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                startActivity(i);
+                finish();
+            }
+            else Toast.makeText(AllAppsActivity.this, "No se pudo abrir", Toast.LENGTH_SHORT).show();
+        } catch (Exception ex) {
+            Toast.makeText(AllAppsActivity.this, "No se pudo abrir", Toast.LENGTH_SHORT).show();
+        }
     }
 
     // v15: al volver al cajón (por ejemplo, después de desinstalar
@@ -445,7 +459,20 @@ public class AllAppsActivity extends Activity {
             // v17: pulsación larga en la propia baldosa (además del
             // listener del GridView): así llega seguro a
             // confirmUninstall aunque el GridView no la entregue.
+            // v19: la baldosa también lleva su propio toque
+            // (launchOrPick). La pulsación larga de v17 rompió el
+            // toque del cajón porque el onItemClick del GridView
+            // dejó de dispararse (ver comentario en onCreate); con
+            // el toque en la propia baldosa, tocar abre y mantener
+            // desinstala, igual que en el inicio. La pulsación larga
+            // devuelve true y consume el gesto, así que no dispara
+            // el toque al soltar.
             final AppEntry entry = e;
+            v.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) {
+                    launchOrPick(entry);
+                }
+            });
             v.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override public boolean onLongClick(View view) {
                     confirmUninstall(entry);

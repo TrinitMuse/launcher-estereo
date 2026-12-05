@@ -4,7 +4,7 @@ Un launcher ligero y oscuro para pantallas Android de coche, en
 horizontal. Sin anuncios, sin cuentas, sin root y sin tocar el
 firmware.
 
-**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 18)
+**Paquete:** `com.muse.launcherestereo` · **Versión:** 1.0 (código 19)
 **Archivo:** `launcher-estereo.apk` (~86 KB, firmado con clave debug)
 **Compatibilidad:** Android 9 o superior (minSdk 28, targetSdk 34),
 pantallas horizontales. Pensado para pantallas de unas 2000×1200, pero
@@ -179,7 +179,7 @@ instala sin comparar versión.
 2. Crea o actualiza un archivo `update.json` con este formato:
    ```json
    {
-     "versionCode": 18,
+     "versionCode": 19,
      "versionName": "1.0",
      "apkUrl": "https://ENLACE-DIRECTO-DEL-APK",
      "notes": "Descripción corta de la versión"
@@ -216,6 +216,16 @@ coincide, el botón avisa "No está instalada: Zlink".
 
 ## Cambios
 
+- **v19:** **tocar una app en el cajón vuelve a abrirla**. La
+  pulsación larga de v17 (puesta en cada baldosa para que la
+  desinstalación llegara seguro) rompió el toque: la baldosa se
+  volvió long-clickable y consumía el toque, así que el
+  `onItemClick` del GridView jamás se disparaba y tocar una app no
+  abría nada, aunque el código de lanzar estaba bien. Ahora el
+  toque va en la propia baldosa (igual que en el inicio): tocar
+  abre la app (o la agrega al inicio en modo Agregar) y mantener
+  presionado abre Quitar/Desinstalar. El inicio no se vio afectado
+  porque sus baldosas ya llevaban su propio toque desde antes.
 - **v18:** **desinstalar por fin funciona para apps de usuario como
   Pixels**. En v15-v17 el launcher pedía desinstalar solo con
   `startActivity(ACTION_DELETE)` y en este equipo ese intent se perdía
