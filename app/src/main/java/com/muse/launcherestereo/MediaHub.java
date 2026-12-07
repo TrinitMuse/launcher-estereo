@@ -1,6 +1,7 @@
 package com.muse.launcherestereo;
 
 import android.media.session.MediaController;
+import android.media.session.PlaybackState;
 
 /**
  * Hub estático que comparte el estado de reproducción entre
@@ -69,6 +70,71 @@ public final class MediaHub {
         } catch (Exception ignored) {
             // La app cerró su sesión entre medias: no pasa nada, el
             // reproductor se esconde solo en el siguiente refresco.
+        }
+    }
+
+    /**
+     * Modo aleatorio actual de la sesión que está sonando (v25).
+     * SHUFFLE_ALL / SHUFFLE_GROUP = activado, SHUFFLE_NONE =
+     * desactivado. Si no hay sesión o la app no lo publica,
+     * devuelve NONE (sin resaltar el botón).
+     *
+     * Nota: se usa reflexión porque el android.jar de compilación
+     * de esta VM no trae los símbolos de aleatorio (API 26+); en el
+     * estéreo (Android 14, API 34) sí existen. Los valores son los
+     * de PlaybackState: NONE=0, ALL=1, GROUP=2.
+     */
+    public static final int SHUFFLE_NONE = 0;
+    public static final int SHUFFLE_ALL = 1;
+    public static final int SHUFFLE_GROUP = 2;
+    // PlaybackState.ACTION_SET_SHUFFLE_MODE = 1L << 19.
+    private static final long ACTION_SET_SHUFFLE_MODE = 1L << 19;
+
+    public static int getShuffleMode() {
+        try {
+            MediaController c;
+            synchronized (MediaHub.class) { c = controller; }
+            if (c == null) return SHUFFLE_NONE;
+            Object r = MediaController.class.getMethod("getShuffleMode").invoke(c);
+            return r instanceof Integer ? (Integer) r : SHUFFLE_NONE;
+        } catch (Exception ignored) {
+            return SHUFFLE_NONE;
+        }
+    }
+
+    /** ¿La app que suena anuncia que acepta cambiar el modo aleatorio? */
+    public static boolean isShuffleSupported() {
+        try {
+            MediaController c;
+            synchronized (MediaHub.class) { c = controller; }
+            if (c == null) return false;
+            PlaybackState st = c.getPlaybackState();
+            return st != null && (st.getActions() & ACTION_SET_SHUFFLE_MODE) != 0;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Activa/desactiva el aleatorio en la app que está sonando (v25).
+     * Se intenta siempre (algunas apps no anuncian la acción pero sí
+     * la obedecen); si la app lo ignora, no pasa nada: el botón se
+     * queda sin resaltar porque getShuffleMode() sigue en NONE.
+     */
+    public static void toggleShuffle() {
+        try {
+            MediaController c;
+            synchronized (MediaHub.class) { c = controller; }
+            if (c == null || c.getTransportControls() == null) return;
+            int cur = getShuffleMode();
+            int next = (cur == SHUFFLE_ALL || cur == SHUFFLE_GROUP)
+                    ? SHUFFLE_NONE : SHUFFLE_ALL;
+            c.getTransportControls().getClass()
+                    .getMethod("setShuffleMode", int.class)
+                    .invoke(c.getTransportControls(), next);
+        } catch (Exception ignored) {
+            // La app no soporta aleatorio o cerró su sesión: el
+            // reproductor se actualiza solo en el siguiente refresco.
         }
     }
 }

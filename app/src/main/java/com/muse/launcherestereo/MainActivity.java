@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
     // v8: reproductor "Sonando ahora".
     private View playerCard;
     private TextView playerApp, playerTitle, playerArtist;
-    private ImageView playerPrev, playerPlayPause, playerNext;
+    private ImageView playerPrev, playerPlayPause, playerNext, playerShuffle;
     private final Handler playerHandler = new Handler(Looper.getMainLooper());
     // Cuándo se pausó lo que sonaba (0 = sonando o nada): a los 30 s en
     // pausa el reproductor se esconde solo.
@@ -292,6 +292,7 @@ public class MainActivity extends Activity {
         playerPrev = findViewById(R.id.playerPrev);
         playerPlayPause = findViewById(R.id.playerPlayPause);
         playerNext = findViewById(R.id.playerNext);
+        playerShuffle = findViewById(R.id.playerShuffle);
 
         SharedPreferences p = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         clockMode = p.getInt(KEY_CLOCK_MODE, 0);
@@ -1488,6 +1489,14 @@ public class MainActivity extends Activity {
                     refreshPlayerSoon();
                 }
             });
+            // v25: aleatorio. Activa/desactiva el shuffle de la app que
+            // está sonando; el estado se lee en refreshPlayer().
+            if (playerShuffle != null) playerShuffle.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    MediaHub.toggleShuffle();
+                    refreshPlayerSoon();
+                }
+            });
             if (playerCard != null) {
                 // Tocar el reproductor abre la app que está sonando.
                 // v9: en modo Mover, tocarlo lo cambia de sitio.
@@ -1578,6 +1587,19 @@ public class MainActivity extends Activity {
             playerPlayPause.setImageResource(t.playing
                     ? android.R.drawable.ic_media_pause
                     : android.R.drawable.ic_media_play);
+            // v25: aleatorio. Se lee el modo de la sesión en cada
+            // refresco (1 s), así el botón refleja el estado aunque
+            // cambie desde la propia app o al cambiar de app. Activado
+            // (ALL o GROUP) se tiñe con el color de acento; si la app
+            // no anuncia que lo soporta, se atenúa pero sigue intentándolo.
+            if (playerShuffle != null) {
+                int mode = MediaHub.getShuffleMode();
+                boolean shuffleOn = mode == MediaHub.SHUFFLE_ALL
+                        || mode == MediaHub.SHUFFLE_GROUP;
+                if (shuffleOn) playerShuffle.setColorFilter(accent);
+                else playerShuffle.clearColorFilter();
+                playerShuffle.setAlpha(MediaHub.isShuffleSupported() ? 1.0f : 0.45f);
+            }
             applyPlayerContrast();
             playerCard.setVisibility(View.VISIBLE);
         } catch (Exception ignored) {
@@ -1607,6 +1629,7 @@ public class MainActivity extends Activity {
             applyIconDropShadow(playerPrev, bgBright);
             applyIconDropShadow(playerPlayPause, bgBright);
             applyIconDropShadow(playerNext, bgBright);
+            applyIconDropShadow(playerShuffle, bgBright);
         } catch (Exception ignored) {}
     }
 
@@ -1685,6 +1708,7 @@ public class MainActivity extends Activity {
             applyPlayerIconSize(playerPrev, 44f * f);
             applyPlayerIconSize(playerPlayPause, 52f * f);
             applyPlayerIconSize(playerNext, 44f * f);
+            applyPlayerIconSize(playerShuffle, 44f * f);
         } catch (Exception ignored) {}
     }
 

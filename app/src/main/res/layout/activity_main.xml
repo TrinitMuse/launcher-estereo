@@ -177,6 +177,14 @@
                         android:layout_height="44dp"
                         android:src="@android:drawable/ic_media_next"
                         android:contentDescription="Siguiente" />
+
+                    <ImageView
+                        android:id="@+id/playerShuffle"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginLeft="12dp"
+                        android:src="@drawable/ic_shuffle"
+                        android:contentDescription="Aleatorio" />
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>

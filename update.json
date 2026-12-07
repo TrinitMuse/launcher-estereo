@@ -1,7 +1,6 @@
 {
+  "versionCode": 25,
+  "versionName": "1.0",
   "apkUrl": "https://github.com/TrinitMuse/launcher-estereo/releases/download/v1.0/launcher-estereo.apk",
-  "notes": "Sombra de iconos en Ajustes con tres opciones: Suave, Fuerte y Texto oscuro (v24).",
-  "sha256": "470beeeac91f4de8f319f9b1d425ed65e631de60922726d3d5dd5b9e73b214d4",
-  "versionCode": 24,
-  "versionName": "1.0"
+  "sha256": "52e70fd48d53adb7f7b43721c72dcf57e78506bf5747953e31d43b10a92106da"
 }
